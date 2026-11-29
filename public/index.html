@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>iPanel v7 — Railway</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #F2F2F7; --card: #FFFFFF; --card-2: #F2F2F7;
+      --sep: rgba(60, 60, 67, 0.14); --text: #000000;
+      --text-2: rgba(60, 60, 67, 0.65); --text-3: rgba(60, 60, 67, 0.38);
+      --glass: rgba(249, 249, 249, 0.8);
+      --blue: #007AFF; --green: #34C759; --red: #FF3B30;
+      --orange: #FF9500; --purple: #AF52DE; --teal: #30B0C7;
+      --input-bg: rgba(118, 118, 128, 0.12);
+      --shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+    }
+    html.dark {
+      --bg: #000000; --card: #1C1C1E; --card-2: #2C2C2E;
+      --sep: rgba(84, 84, 88, 0.45); --text: #FFFFFF;
+      --text-2: rgba(235, 235, 245, 0.62); --text-3: rgba(235, 235, 245, 0.34);
+      --glass: rgba(28, 28, 30, 0.78);
+      --blue: #0A84FF; --green: #30D158; --red: #FF453A;
+      --orange: #FF9F0A; --purple: #BF5AF2; --teal: #40C8E0;
+      --input-bg: rgba(118, 118, 128, 0.24);
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Vazirmatn", sans-serif;
+      min-height: 100dvh; padding-bottom: calc(92px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+    }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; direction: ltr; }
+    .hidden { display: none !important; }
+
+    /* Dynamic Island Toast */
+    #toast {
+      position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%;
+      transform: translateX(-50%) translateY(-90px) scale(0.85);
+      background: #000; color: #fff; border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 20px; border-radius: 999px; font-size: 13px; font-weight: 500;
+      display: flex; align-items: center; gap: 8px; z-index: 9999;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s;
+      opacity: 0; pointer-events: none;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+
+    /* Nav */
+    .ios-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: var(--glass);
+      backdrop-filter: saturate(180%) blur(22px);
+      -webkit-backdrop-filter: saturate(180%) blur(22px);
+      border-bottom: 0.5px solid var(--sep);
+      padding: max(12px, env(safe-area-inset-top)) 18px 12px;
+    }
+    .ios-nav-inner { max-width: 740px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; }
+    .nav-title { font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+    .nav-btn {
+      background: var(--input-bg); color: var(--blue); border: none; border-radius: 999px;
+      padding: 7px 14px; font-size: 13px; font-weight: 600; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .nav-btn.primary { background: var(--blue); color: #fff; }
+    .nav-btn:active { transform: scale(0.94); opacity: 0.78; }
+
+    .container { max-width: 740px; margin: 0 auto; padding: 16px; }
+
+    /* Login */
+    #loginScreen { min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-card {
+      width: 100%; max-width: 360px; background: var(--card); border-radius: 26px;
+      padding: 32px 24px; box-shadow: var(--shadow); border: 0.5px solid var(--sep); text-align: center;
+    }
+    .app-icon {
+      width: 68px; height: 68px; margin: 0 auto 16px; border-radius: 18px;
+      background: linear-gradient(135deg, #0A84FF, #5E5CE6, #BF5AF2);
+      display: flex; align-items: center; justify-content: center; color: #fff; font-size: 32px;
+      box-shadow: 0 10px 24px rgba(10, 132, 255, 0.35);
+    }
+
+    /* Widgets */
+    .widget-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }
+    .widget {
+      background: var(--card); border-radius: 20px; padding: 15px;
+      border: 0.5px solid var(--sep); display: flex; flex-direction: column; gap: 6px;
+    }
+    .widget-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); font-weight: 600; }
+    .widget-icon { width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: #fff; }
+    .widget-val { font-size: 22px; font-weight: 800; }
+    .widget-sub { font-size: 11px; color: var(--text-2); }
+
+    /* Grouped Lists */
+    .section-label { font-size: 12px; font-weight: 600; color: var(--text-2); margin: 18px 14px 8px; }
+    .ios-group { background: var(--card); border-radius: 16px; overflow: hidden; border: 0.5px solid var(--sep); }
+    .ios-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 16px; gap: 12px; border-bottom: 0.5px solid var(--sep);
+    }
+    .ios-row:last-child { border-bottom: none; }
+    .ios-row.clickable { cursor: pointer; }
+    .ios-row.clickable:active { background: var(--input-bg); }
+
+    /* Inputs & Buttons */
+    .ios-input, .ios-select {
+      width: 100%; background: var(--input-bg); color: var(--text); border: none;
+      border-radius: 12px; padding: 11px 14px; font-size: 14px; font-family: inherit; outline: none;
+    }
+    .ios-input:focus { box-shadow: 0 0 0 2px var(--blue); }
+    .ios-btn {
+      width: 100%; background: var(--blue); color: #fff; border: none; border-radius: 14px;
+      padding: 13px; font-size: 15px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .ios-btn.secondary { background: var(--input-bg); color: var(--text); }
+    .ios-btn.danger { background: rgba(255, 69, 58, 0.16); color: var(--red); }
+    .ios-btn:active { transform: scale(0.97); opacity: 0.85; }
+
+    /* Port Chips */
+    .chip-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+    .chip {
+      background: var(--input-bg); color: var(--text); border: 1px solid transparent;
+      border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+      font-family: ui-monospace, Menlo, monospace; cursor: pointer; transition: 0.15s;
+    }
+    .chip.active { background: var(--blue); color: #fff; }
+    .chip.nontls.active { background: var(--orange); color: #000; }
+
+    /* Switch */
+    .ios-switch { position: relative; width: 50px; height: 30px; flex-shrink: 0; }
+    .ios-switch input { opacity: 0; width: 0; height: 0; }
+    .ios-slider {
+      position: absolute; inset: 0; background: rgba(120, 120, 128, 0.32);
+      border-radius: 999px; transition: 0.25s; cursor: pointer;
+    }
+    .ios-slider:before {
+      content: ""; position: absolute; width: 26px; height: 26px; left: 2px; top: 2px;
+      background: #fff; border-radius: 50%; box-shadow: 0 2px 5px rgba(0,0,0,0.28); transition: 0.25s;
+    }
+    .ios-switch input:checked + .ios-slider { background: var(--green); }
+    .ios-switch input:checked + .ios-slider:before { transform: translateX(20px); }
+
+    /* Segmented */
+    .segmented { display: flex; background: var(--input-bg); padding: 3px; border-radius: 11px; margin: 10px 0 12px; }
+    .seg-btn {
+      flex: 1; border: none; background: transparent; color: var(--text);
+      padding: 7px 6px; border-radius: 8px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--card-2); box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+    html:not(.dark) .seg-btn.active { background: #fff; }
+
+    /* Badges & Progress */
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 16px; color: #fff; position: relative; flex-shrink: 0;
+    }
+    .online-dot { position: absolute; bottom: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--green); border: 2px solid var(--card); }
+    .progress-bar { width: 100%; height: 5px; background: var(--input-bg); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; border-radius: 99px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; display: inline-block; }
+    .badge.green { background: rgba(48, 209, 88, 0.16); color: var(--green); }
+    .badge.red { background: rgba(255, 69, 58, 0.16); color: var(--red); }
+    .badge.orange { background: rgba(255, 159, 10, 0.16); color: var(--orange); }
+    .badge.blue { background: rgba(10, 132, 255, 0.16); color: var(--blue); }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--glass); backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border-top: 0.5px solid var(--sep); padding-bottom: env(safe-area-inset-bottom);
+    }
+    .tab-bar-inner { max-width: 580px; margin: 0 auto; display: flex; justify-content: space-around; padding: 7px 0 8px; }
+    .tab-item {
+      background: none; border: none; color: var(--text-2);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10px; font-weight: 600; font-family: inherit; cursor: pointer; padding: 2px 10px;
+    }
+    .tab-item svg { width: 23px; height: 23px; }
+    .tab-item.active { color: var(--blue); }
+
+    /* Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.52); backdrop-filter: blur(4px);
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet {
+      width: 100%; max-width: 540px; max-height: 90dvh; overflow-y: auto;
+      background: var(--card); border-radius: 24px 24px 0 0;
+      padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
+      transform: translateY(100%); transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      border-top: 0.5px solid var(--sep);
+    }
+    .sheet-backdrop.open .sheet { transform: translateY(0); }
+    .sheet-grabber { width: 40px; height: 5px; background: var(--text-3); border-radius: 99px; margin: 0 auto 14px; }
+    .sheet-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .sheet-title { font-size: 18px; font-weight: 800; }
+
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--text-2); margin-bottom: 5px; font-weight: 600; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .qr-box { background: #fff; padding: 14px; border-radius: 18px; display: inline-block; margin: 6px auto; }
+  </style>
+</head>
+<body>
+
+  <div id="toast"><span id="toastDot" style="width:8px;height:8px;border-radius:50%;background:#30D158"></span><span id="toastText"></span></div>
+
+  <!-- Login -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="app-icon">⚡</div>
+      <h1 style="margin:0 0 6px;font-size:22px;font-weight:800">iPanel v7</h1>
+      <p style="margin:0 0 22px;font-size:13px;color:var(--text-2)">Railway • WS / HTTPUpgrade / XHTTP</p>
+      <input id="loginPwd" type="password" class="ios-input" placeholder="رمز عبور ادمین" style="margin-bottom:14px;text-align:center" onkeydown="if(event.key==='Enter')doLogin()" />
+      <button class="ios-btn" onclick="doLogin()">ورود به پنل</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="mainApp" class="hidden">
+    <header class="ios-nav">
+      <div class="ios-nav-inner">
+        <div class="nav-title" id="headerTitle">داشبورد</div>
+        <div style="display:flex;gap:8px">
+          <button class="nav-btn primary" onclick="openAddUserSheet()">＋ کاربر</button>
+          <button class="nav-btn" onclick="toggleTheme()">◐</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard">
+        <div class="widget-grid">
+          <div class="widget">
+            <div class="widget-head"><span>کاربران آنلاین</span><div class="widget-icon" style="background:var(--green)">●</div></div>
+            <div class="widget-val" id="st-online">0</div>
+            <div class="widget-sub" id="st-conns">0 اتصال فعال</div>
+          </div>
+          <div class="widget">
+            <div class="widget-head"><span>ترافیک کل</span><div class="widget-icon" style="background:var(--blue)">⇅</div></div>
+            <div class="widget-val" id="st-traffic">0 B</div>
+            <div class="widget-sub" id="st-session">سشن: 0 B</div>
+          </div>
+          <div class="widget">
+            <div class="widget-head"><span>ریجن خروجی فعال</span><div class="widget-icon" style="background:var(--purple)">🌍</div></div>
+            <div class="widget-val" style="font-size:16px" id="st-region">🌐 Direct</div>
+            <div class="widget-sub" id="st-transport">WS • پورت 443</div>
+          </div>
+          <div class="widget">
+            <div class="widget-head"><span>نوع اتصال</span><div class="widget-icon" style="background:var(--orange)">☁</div></div>
+            <div class="widget-val" style="font-size:16px" id="st-cf">مستقیم</div>
+            <div class="widget-sub" id="st-ram">RAM: 0 MB</div>
+          </div>
+        </div>
+
+        <div class="section-label">اطلاعات هسته</div>
+        <div class="ios-group">
+          <div class="ios-row"><span style="color:var(--text-2);font-size:14px">دامنه فعال</span><span class="mono" style="font-size:13px;font-weight:600" id="st-domain">-</span></div>
+          <div class="ios-row"><span style="color:var(--text-2);font-size:14px">مسیرها</span><span class="mono" style="font-size:12px;color:var(--blue)" id="st-paths">-</span></div>
+          <div class="ios-row"><span style="color:var(--text-2);font-size:14px">آپتایم و Node</span><span class="mono" style="font-size:13px" id="st-uptime">-</span></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: USERS -->
+      <section id="tab-users" class="hidden">
+        <input id="searchInput" class="ios-input" placeholder="🔍 جستجوی نام یا UUID..." oninput="renderUsers()" />
+        <div class="segmented">
+          <button class="seg-btn active" onclick="setFilter('all', this)">همه</button>
+          <button class="seg-btn" onclick="setFilter('online', this)">آنلاین</button>
+          <button class="seg-btn" onclick="setFilter('active', this)">فعال</button>
+          <button class="seg-btn" onclick="setFilter('expired', this)">منقضی</button>
+        </div>
+        <div class="ios-group" id="usersList"></div>
+      </section>
+
+      <!-- TAB 3: REGIONS (PROXY ROUTING) -->
+      <section id="tab-regions" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <span style="font-size:13px;color:var(--text-2)">ترافیک خروجی سرور از طریق ریجن انتخاب‌شده عبور می‌کند</span>
+          <button class="nav-btn primary" onclick="openSheet('addRegionSheet')">＋ افزودن پروکسی</button>
+        </div>
+        <div class="ios-group" id="regionsList"></div>
+      </section>
+
+      <!-- TAB 4: SETTINGS (TRANSPORT + PORTS) -->
+      <section id="tab-settings" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:14px 10px 8px">
+          <span class="section-label" style="margin:0">پروتکل‌ها و ترنسپورت‌ها (انتخاب همزمان)</span>
+          <button class="nav-btn primary" onclick="enableAllProtocols()">✓ انتخاب همه باهم</button>
+        </div>
+        <div class="ios-group">
+          <div class="ios-row"><span>⚡ پروتکل VLESS</span><label class="ios-switch"><input type="checkbox" id="set-enable_vless" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row"><span>🛡 پروتکل Trojan</span><label class="ios-switch"><input type="checkbox" id="set-enable_trojan" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row"><span>🌐 ترنسپورت WebSocket (<span class="mono">/ws</span>)</span><label class="ios-switch"><input type="checkbox" id="set-enable_ws" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row"><span>🚀 ترنسپورت HTTPUpgrade (<span class="mono">/hu</span>)</span><label class="ios-switch"><input type="checkbox" id="set-enable_httpupgrade" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row"><span>🔥 ترنسپورت XHTTP (<span class="mono">/xhttp</span>)</span><label class="ios-switch"><input type="checkbox" id="set-enable_xhttp" onchange="toggleXhttpBox()" /><span class="ios-slider"></span></label></div>
+          <div id="xhttpModeBox" class="ios-row hidden">
+            <div style="width:100%">
+              <label style="display:block;font-size:12px;color:var(--text-2);margin-bottom:5px">حالت XHTTP (Mode)</label>
+              <select id="set-xhttp_mode" class="ios-select">
+                <option value="auto">auto (پیشنهادی)</option>
+                <option value="stream-one">stream-one (تک‌کاناله سریع)</option>
+                <option value="packet-up">packet-up (سازگار با CDN)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 10px 8px;flex-wrap:wrap;gap:6px">
+          <span class="section-label" style="margin:0">انتخاب پورت‌ها (تک یا چندپورته)</span>
+          <div style="display:flex;gap:5px">
+            <button class="nav-btn primary" onclick="selectPortPreset('all')">✓ همه پورت‌ها</button>
+            <button class="nav-btn" onclick="selectPortPreset('tls')">همه TLS</button>
+            <button class="nav-btn" onclick="selectPortPreset('http')">همه HTTP</button>
+          </div>
+        </div>
+        <div class="ios-group" style="padding:14px">
+          <div style="font-size:12px;color:var(--text-2);font-weight:600">پورت‌های HTTPS / TLS (کلیک = انتخاب/حذف)</div>
+          <div class="chip-grid" id="tlsPorts"></div>
+          <div style="font-size:12px;color:var(--text-2);font-weight:600;margin-top:12px">پورت‌های HTTP (بدون TLS)</div>
+          <div class="chip-grid" id="nonTlsPorts"></div>
+          <div class="field" style="margin-top:12px;margin-bottom:0">
+            <label>لیست پورت‌های فعال (با کاما جدا شده)</label>
+            <input id="set-ports" class="ios-input mono" value="443" oninput="syncPortChips()" />
+          </div>
+        </div>
+
+        <div class="section-label">آی‌پی تمیز، SNI و Fragment</div>
+        <div class="ios-group" style="padding:14px">
+          <div class="field"><label>نام پنل</label><input id="set-panel_title" class="ios-input" /></div>
+          <div class="grid-2">
+            <div class="field"><label>آی‌پی تمیز (Clean IP)</label><input id="set-clean_ip" class="ios-input mono" placeholder="104.16.132.229" /></div>
+            <div class="field"><label>SNI سفارشی</label><input id="set-custom_sni" class="ios-input mono" placeholder="خالی = دامنه اصلی" /></div>
+          </div>
+          <div class="field">
+            <label>TLS Fingerprint</label>
+            <select id="set-fingerprint" class="ios-select">
+              <option value="chrome">Chrome</option>
+              <option value="safari">Safari</option>
+              <option value="ios">iOS</option>
+              <option value="firefox">Firefox</option>
+              <option value="random">Random</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ios-group" style="margin-top:12px">
+          <div class="ios-row"><span>TLS فعال (برای پورت‌های HTTPS)</span><label class="ios-switch"><input type="checkbox" id="set-tls_enabled" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row"><span>فعال‌سازی TLS Fragment</span><label class="ios-switch"><input type="checkbox" id="set-fragment_enabled" /><span class="ios-slider"></span></label></div>
+          <div class="ios-row">
+            <div class="grid-2" style="width:100%">
+              <div><label style="font-size:11px;color:var(--text-2)">Length</label><input id="set-fragment_length" class="ios-input mono" /></div>
+              <div><label style="font-size:11px;color:var(--text-2)">Interval</label><input id="set-fragment_interval" class="ios-input mono" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px"><button class="ios-btn" onclick="saveSettings()">ذخیره تمام تنظیمات</button></div>
+
+        <div class="section-label">پشتیبان‌گیری و خروج</div>
+        <div class="ios-group">
+          <div class="ios-row clickable" onclick="downloadBackup()"><span>📥 دانلود بکاپ کامل (JSON)</span><span style="color:var(--blue);font-size:13px">دانلود</span></div>
+          <div class="ios-row clickable" onclick="document.getElementById('restoreFile').click()">
+            <span>📤 بازیابی بکاپ</span><span style="color:var(--orange);font-size:13px">انتخاب فایل</span>
+            <input id="restoreFile" type="file" accept=".json" class="hidden" onchange="restoreBackup(this)" />
+          </div>
+          <div class="ios-row clickable" onclick="logout()"><span style="color:var(--red)">خروج از پنل</span></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Tab Bar -->
+    <nav class="tab-bar">
+      <div class="tab-bar-inner">
+        <button class="tab-item active" onclick="switchTab('dashboard', 'داشبورد', this)">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <span>داشبورد</span>
+        </button>
+        <button class="tab-item" onclick="switchTab('users', 'کاربران', this)">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>کاربران</span>
+        </button>
+        <button class="tab-item" onclick="switchTab('regions', 'ریجن و پروکسی', this)">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>ریجن</span>
+        </button>
+        <button class="tab-item" onclick="switchTab('settings', 'تنظیمات', this)">
+          <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>تنظیمات</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Sheet: Add/Edit User -->
+  <div id="userFormSheet" class="sheet-backdrop" onclick="if(event.target===this)closeSheet('userFormSheet')">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title" id="formSheetTitle">کاربر جدید</div>
+        <button class="nav-btn" onclick="closeSheet('userFormSheet')">بستن</button>
+      </div>
+      <input type="hidden" id="f-id" />
+      <div class="field"><label>نام کاربر</label><input id="f-name" class="ios-input" placeholder="مثال: Ali-iPhone" /></div>
+      <div class="grid-2">
+        <div class="field"><label>حجم (GB، صفر=نامحدود)</label><input id="f-gb" type="number" step="0.5" class="ios-input" value="50" /></div>
+        <div class="field"><label>مدت (روز، صفر=نامحدود)</label><input id="f-days" type="number" class="ios-input" value="30" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>محدودیت IP</label><input id="f-ip" type="number" class="ios-input" value="2" /></div>
+        <div class="field"><label>ریجن اختصاصی کاربر</label><select id="f-region" class="ios-select"></select></div>
+      </div>
+      <div class="ios-group" style="margin-bottom:14px">
+        <div class="ios-row">
+          <span style="font-size:14px">شروع زمان پس از اولین اتصال</span>
+          <label class="ios-switch"><input type="checkbox" id="f-first" /><span class="ios-slider"></span></label>
+        </div>
+      </div>
+      <button class="ios-btn" onclick="submitUserForm()">ذخیره کاربر</button>
+    </div>
+  </div>
+
+  <!-- Sheet: Add Region Proxy -->
+  <div id="addRegionSheet" class="sheet-backdrop" onclick="if(event.target===this)closeSheet('addRegionSheet')">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">افزودن پروکسی ریجن</div>
+        <button class="nav-btn" onclick="closeSheet('addRegionSheet')">بستن</button>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>نام کشور / ریجن</label><input id="r-name" class="ios-input" placeholder="آلمان (Hetzner)" /></div>
+        <div class="field"><label>پرچم (ایموجی)</label><input id="r-flag" class="ios-input" value="🇩🇪" /></div>
+      </div>
+      <div class="field">
+        <label>نوع پروکسی</label>
+        <select id="r-type" class="ios-select">
+          <option value="socks5">SOCKS5</option>
+          <option value="http">HTTP / HTTPS CONNECT</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>آدرس سرور (IP / Domain)</label><input id="r-host" class="ios-input mono" placeholder="1.2.3.4" /></div>
+        <div class="field"><label>پورت</label><input id="r-port" type="number" class="ios-input mono" placeholder="1080" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label>نام کاربری (اختیاری)</label><input id="r-user" class="ios-input mono" /></div>
+        <div class="field"><label>رمز عبور (اختیاری)</label><input id="r-pass" type="password" class="ios-input mono" /></div>
+      </div>
+      <button class="ios-btn" onclick="submitRegion()">افزودن به لیست ریجن‌ها</button>
+    </div>
+  </div>
+
+  <!-- Sheet: User Details -->
+  <div id="userDetailSheet" class="sheet-backdrop" onclick="if(event.target===this)closeSheet('userDetailSheet')">
+    <div class="sheet">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <div class="sheet-title" id="d-name">کاربر</div>
+        <button class="nav-btn" onclick="closeSheet('userDetailSheet')">بستن</button>
+      </div>
+      <div style="text-align:center;margin-bottom:14px">
+        <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
+        <div class="segmented" style="max-width:300px;margin:8px auto 0">
+          <button class="seg-btn active" id="qrBtnSub" onclick="setQrMode('sub')">لینک Sub</button>
+          <button class="seg-btn" id="qrBtnVless" onclick="setQrMode('vless')">VLESS</button>
+          <button class="seg-btn" id="qrBtnTrojan" onclick="setQrMode('trojan')">Trojan</button>
+        </div>
+      </div>
+      <div class="ios-group" style="margin-bottom:14px">
+        <div class="ios-row clickable" onclick="copyText(currentDetailUser.subUrl, 'لینک سابسکریپشن کپی شد')"><span>🔗 کپی سابسکریپشن (Base64)</span><span style="color:var(--blue);font-size:13px">کپی</span></div>
+        <div class="ios-row clickable" onclick="copyText(currentDetailUser.clashUrl, 'لینک Clash کپی شد')"><span>🐱 کپی Clash Meta (YAML)</span><span style="color:var(--blue);font-size:13px">کپی</span></div>
+        <div id="dynamicConfigLinks"></div>
+        <div class="ios-row clickable" onclick="copyText(currentDetailUser.statusUrl, 'صفحه وضعیت کپی شد')"><span>📱 کپی صفحه وضعیت کاربر</span><span style="color:var(--blue);font-size:13px">کپی</span></div>
+      </div>
+      <div class="grid-2" style="margin-bottom:10px">
+        <button class="ios-btn secondary" onclick="editCurrentUser()">✏️ ویرایش</button>
+        <button class="ios-btn secondary" onclick="resetCurrentUser()">♻️ ریست حجم</button>
+      </div>
+      <button class="ios-btn danger" onclick="deleteCurrentUser()">حذف کاربر</button>
+    </div>
+  </div>
+
+  <script>
+    const TLS_PORTS = ['443', '2053', '2083', '2087', '2096', '8443'];
+    const NON_TLS_PORTS = ['80', '8080', '8880', '2052', '2082', '2086', '2095'];
+
+    let token = localStorage.getItem('ipanel_v3_token') || '';
+    let allUsers = [], allRegions = [], activeRegionId = 'direct', selectedTransport = 'ws';
+    let currentFilter = 'all', currentDetailUser = null, toastTimer = null;
+
+    if (localStorage.getItem('ipanel_theme') === 'light') document.documentElement.classList.remove('dark');
+    renderPortChips();
+    if (token) initApp();
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      document.getElementById('toastDot').style.background = isError ? '#FF453A' : '#30D158';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function toggleTheme() {
+      const d = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('ipanel_theme', d ? 'dark' : 'light');
+    }
+
+    function renderPortChips() {
+      document.getElementById('tlsPorts').innerHTML = TLS_PORTS.map(p =>
+        `<button class="chip" data-port="${p}" onclick="togglePort('${p}')">${p}</button>`
+      ).join('');
+      document.getElementById('nonTlsPorts').innerHTML = NON_TLS_PORTS.map(p =>
+        `<button class="chip nontls" data-port="${p}" onclick="togglePort('${p}')">${p}</button>`
+      ).join('');
+    }
+
+    function getSelectedPortsList() {
+      return (document.getElementById('set-ports').value || '')
+        .split(/[,\s]+/).map(s => s.trim()).filter(Boolean);
+    }
+
+    function togglePort(p) {
+      let list = getSelectedPortsList();
+      if (list.includes(p)) {
+        list = list.filter(x => x !== p);
+        if (!list.length) list = ['443'];
+      } else {
+        list.push(p);
+      }
+      document.getElementById('set-ports').value = list.join(',');
+      syncPortChips();
+    }
+
+    function selectPortPreset(preset) {
+      let list = [];
+      if (preset === 'all') list = [...TLS_PORTS, ...NON_TLS_PORTS];
+      else if (preset === 'tls') list = [...TLS_PORTS];
+      else if (preset === 'http') list = [...NON_TLS_PORTS];
+      document.getElementById('set-ports').value = list.join(',');
+      if (preset === 'tls' || preset === 'all') document.getElementById('set-tls_enabled').checked = true;
+      syncPortChips();
+      showToast(preset === 'all' ? 'همه ۱۳ پورت انتخاب شدند (ذخیره بزنید)' : `پورت‌های ${preset.toUpperCase()} انتخاب شدند`);
+    }
+
+    function syncPortChips() {
+      const set = new Set(getSelectedPortsList());
+      document.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', set.has(c.dataset.port)));
+    }
+
+    function toggleXhttpBox() {
+      document.getElementById('xhttpModeBox').classList.toggle('hidden', !document.getElementById('set-enable_xhttp').checked);
+    }
+
+    function enableAllProtocols() {
+      ['enable_vless', 'enable_trojan', 'enable_ws', 'enable_httpupgrade', 'enable_xhttp'].forEach(k => {
+        const el = document.getElementById('set-' + k);
+        if (el) el.checked = true;
+      });
+      toggleXhttpBox();
+      showToast('همه پروتکل‌ها و ترنسپورت‌ها انتخاب شدند (ذخیره بزنید)');
+    }
+
+    async function api(path, opts = {}) {
+      const res = await fetch(path, {
+        ...opts,
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opts.headers || {}) }
+      });
+      if (res.status === 401 && token) { logout(); throw new Error('401'); }
+      return res;
+    }
+
+    async function doLogin() {
+      const res = await fetch('/api/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: document.getElementById('loginPwd').value })
+      });
+      if (!res.ok) return showToast('رمز عبور نادرست است', true);
+      const data = await res.json();
+      token = data.token;
+      localStorage.setItem('ipanel_v3_token', token);
+      initApp();
+    }
+
+    function logout() { localStorage.removeItem('ipanel_v3_token'); location.reload(); }
+
+    function initApp() {
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('mainApp').classList.remove('hidden');
+      refreshAll();
+      loadSettings();
+      setInterval(refreshAll, 8000);
+    }
+
+    function switchTab(id, title, btn) {
+      ['dashboard', 'users', 'regions', 'settings'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== id));
+      document.querySelectorAll('.tab-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('headerTitle').textContent = title;
+    }
+
+    function fmtBytes(b) {
+      if (!b || b <= 0) return '0 B';
+      const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+      const i = Math.min(4, Math.floor(Math.log(b) / Math.log(1024)));
+      return (b / Math.pow(1024, i)).toFixed(i >= 3 ? 2 : 1) + ' ' + u[i];
+    }
+
+    function fmtUp(s) {
+      const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+      return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+
+    async function refreshAll() {
+      try {
+        const [sRes, uRes, rRes] = await Promise.all([api('/api/stats'), api('/api/users'), api('/api/regions')]);
+        const s = await sRes.json(), u = await uRes.json(), r = await rRes.json();
+
+        document.getElementById('st-online').textContent = s.onlineUsers;
+        document.getElementById('st-conns').textContent = `${s.activeConnections} اتصال فعال`;
+        document.getElementById('st-traffic').textContent = fmtBytes(s.totalTrafficBytes);
+        document.getElementById('st-session').textContent = `سشن: ${fmtBytes(s.sessionTrafficBytes)}`;
+        document.getElementById('st-region').textContent = s.activeRegion;
+        document.getElementById('st-transport').textContent = `${(s.transport || 'ws').toUpperCase()} • پورت ${s.port}`;
+        document.getElementById('st-ram').textContent = `RAM: ${s.ramUsedMb} MB`;
+        document.getElementById('st-domain').textContent = s.domain;
+        document.getElementById('st-paths').textContent = `${s.wsPath} | ${s.huPath} | ${s.xhttpPath}`;
+        document.getElementById('st-uptime').textContent = `${fmtUp(s.uptimeSec)} • ${s.nodeVersion}`;
+
+        allUsers = u.users || [];
+        allRegions = r.regions || [];
+        activeRegionId = r.activeRegionId || 'direct';
+        renderUsers();
+        renderRegions();
+      } catch {}
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function setFilter(f, btn) {
+      currentFilter = f;
+      document.querySelectorAll('#tab-users .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderUsers();
+    }
+
+    function isExpired(u) {
+      const now = Math.floor(Date.now() / 1000);
+      return (u.expire_at > 0 && now > u.expire_at) || (u.limit_bytes > 0 && u.used_bytes >= u.limit_bytes);
+    }
+
+    function renderUsers() {
+      const q = (document.getElementById('searchInput').value || '').toLowerCase();
+      const filtered = allUsers.filter(u => {
+        if (q && !u.name.toLowerCase().includes(q) && !u.uuid.toLowerCase().includes(q)) return false;
+        if (currentFilter === 'online') return u.onlineIps > 0;
+        if (currentFilter === 'active') return u.enabled && !isExpired(u);
+        if (currentFilter === 'expired') return isExpired(u) || !u.enabled;
+        return true;
+      });
+      const list = document.getElementById('usersList');
+      if (!filtered.length) { list.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text-2);font-size:14px">کاربری یافت نشد</div>'; return; }
+
+      const colors = ['#0A84FF', '#30D158', '#BF5AF2', '#FF9F0A', '#FF375F', '#40C8E0'];
+      list.innerHTML = filtered.map(u => {
+        const pct = u.limit_bytes > 0 ? Math.min(100, (u.used_bytes / u.limit_bytes) * 100) : 0;
+        const barColor = pct > 90 ? 'var(--red)' : pct > 70 ? 'var(--orange)' : 'var(--blue)';
+        return `
+          <div class="ios-row clickable" onclick="openUserDetail(${u.id})">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0">
+              <div class="avatar" style="background:${colors[u.id % colors.length]}">
+                ${escapeHtml(u.name.charAt(0).toUpperCase())}
+                ${u.onlineIps > 0 ? '<span class="online-dot"></span>' : ''}
+              </div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span style="font-weight:700;font-size:15px">${escapeHtml(u.name)}</span>
+                  <span class="badge blue">${escapeHtml(u.effectiveRegionLabel)}</span>
+                </div>
+                <div style="font-size:12px;color:var(--text-2);margin-top:2px">
+                  ${fmtBytes(u.used_bytes)} / ${u.limit_bytes ? fmtBytes(u.limit_bytes) : '∞'}
+                </div>
+                ${u.limit_bytes > 0 ? `<div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${barColor}"></div></div>` : ''}
+              </div>
+            </div>
+            <label class="ios-switch" onclick="event.stopPropagation()">
+              <input type="checkbox" ${u.enabled ? 'checked' : ''} onchange="toggleUser(${u.id})" />
+              <span class="ios-slider"></span>
+            </label>
+          </div>`;
+      }).join('');
+    }
+
+    function renderRegions() {
+      const list = document.getElementById('regionsList');
+      list.innerHTML = allRegions.map(r => {
+        const isActive = r.id === activeRegionId;
+        return `
+          <div class="ios-row">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;cursor:pointer" onclick="selectRegion('${r.id}')">
+              <div style="font-size:26px">${escapeHtml(r.flag)}</div>
+              <div>
+                <div style="font-weight:700;font-size:15px">${escapeHtml(r.name)} ${isActive ? '<span class="badge green">فعال</span>' : ''}</div>
+                <div class="mono" style="font-size:11px;color:var(--text-2)">${r.type === 'direct' ? 'خروج مستقیم از سرور Railway' : `${r.type.toUpperCase()} • ${r.host}:${r.port}`}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="nav-btn" onclick="testRegion('${r.id}')">تست</button>
+              ${r.id !== 'direct' ? `<button class="nav-btn" style="color:var(--red)" onclick="deleteRegion('${r.id}')">حذف</button>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function selectRegion(id) {
+      const res = await api('/api/regions/select', { method: 'POST', body: JSON.stringify({ id }) });
+      if (res.ok) { showToast('ریجن خروجی تغییر کرد'); refreshAll(); }
+    }
+
+    async function testRegion(id) {
+      showToast('در حال تست اتصال...');
+      const res = await api(`/api/regions/${id}/test`, { method: 'POST' });
+      const data = await res.json();
+      if (data.ok) showToast(`پروکسی سالم است (${data.latencyMs}ms)`);
+      else showToast(`خطا: ${data.error}`, true);
+    }
+
+    async function deleteRegion(id) {
+      if (!confirm('این ریجن حذف شود؟')) return;
+      await api(`/api/regions/${id}`, { method: 'DELETE' });
+      showToast('ریجن حذف شد');
+      refreshAll();
+    }
+
+    async function submitRegion() {
+      const payload = {
+        name: document.getElementById('r-name').value.trim(),
+        flag: document.getElementById('r-flag').value.trim() || '🌍',
+        type: document.getElementById('r-type').value,
+        host: document.getElementById('r-host').value.trim(),
+        port: document.getElementById('r-port').value,
+        username: document.getElementById('r-user').value.trim(),
+        password: document.getElementById('r-pass').value.trim()
+      };
+      const res = await api('/api/regions', { method: 'POST', body: JSON.stringify(payload) });
+      if (!res.ok) return showToast('آدرس و پورت را وارد کنید', true);
+      closeSheet('addRegionSheet');
+      showToast('ریجن جدید اضافه شد');
+      refreshAll();
+    }
+
+    function populateRegionSelect(val) {
+      const sel = document.getElementById('f-region');
+      sel.innerHTML = `<option value="global">پیروی از ریجن اصلی پنل</option>` +
+        allRegions.map(r => `<option value="${r.id}">${r.flag} ${escapeHtml(r.name)}</option>`).join('');
+      sel.value = val || 'global';
+    }
+
+    function openSheet(id) { document.getElementById(id).classList.add('open'); }
+    function closeSheet(id) { document.getElementById(id).classList.remove('open'); }
+
+    function openAddUserSheet() {
+      document.getElementById('formSheetTitle').textContent = 'ساخت کاربر جدید';
+      document.getElementById('f-id').value = '';
+      document.getElementById('f-name').value = '';
+      document.getElementById('f-gb').value = '50';
+      document.getElementById('f-days').value = '30';
+      document.getElementById('f-ip').value = '2';
+      document.getElementById('f-first').checked = false;
+      populateRegionSelect('global');
+      openSheet('userFormSheet');
+    }
+
+    function editCurrentUser() {
+      if (!currentDetailUser) return;
+      closeSheet('userDetailSheet');
+      const u = currentDetailUser;
+      document.getElementById('formSheetTitle').textContent = 'ویرایش کاربر';
+      document.getElementById('f-id').value = u.id;
+      document.getElementById('f-name').value = u.name;
+      document.getElementById('f-gb').value = u.limit_bytes ? +(u.limit_bytes / (1024 ** 3)).toFixed(2) : 0;
+      document.getElementById('f-days').value = u.expire_days || 0;
+      document.getElementById('f-ip').value = u.ip_limit || 0;
+      document.getElementById('f-first').checked = Boolean(u.start_on_first_connect);
+      populateRegionSelect(u.region_id || 'global');
+      openSheet('userFormSheet');
+    }
+
+    async function submitUserForm() {
+      const id = document.getElementById('f-id').value;
+      const payload = {
+        name: document.getElementById('f-name').value.trim() || 'User',
+        limitGb: Number(document.getElementById('f-gb').value || 0),
+        days: Number(document.getElementById('f-days').value || 0),
+        ipLimit: Number(document.getElementById('f-ip').value || 0),
+        regionId: document.getElementById('f-region').value,
+        startOnFirstConnect: document.getElementById('f-first').checked
+      };
+      const res = await api(id ? `/api/users/${id}` : '/api/users', { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) });
+      if (res.ok) { closeSheet('userFormSheet'); showToast('ذخیره شد'); refreshAll(); }
+    }
+
+    function openUserDetail(id) {
+      const u = allUsers.find(x => x.id === id);
+      if (!u) return;
+      currentDetailUser = u;
+      document.getElementById('d-name').textContent = u.name;
+      const box = document.getElementById('dynamicConfigLinks');
+      box.innerHTML = (u.namedLinks || []).map((item, idx) => `
+        <div class="ios-row clickable" onclick="copyText(currentDetailUser.namedLinks[${idx}].link, '${escapeHtml(item.label)} کپی شد')">
+          <span>⚡ کپی ${escapeHtml(item.label)}</span><span style="color:var(--blue);font-size:13px">کپی</span>
+        </div>`).join('');
+      setQrMode('sub');
+      openSheet('userDetailSheet');
+    }
+
+    function setQrMode(mode) {
+      if (!currentDetailUser) return;
+      ['Sub', 'Vless', 'Trojan'].forEach(m => document.getElementById('qrBtn' + m).classList.toggle('active', m.toLowerCase() === mode));
+      const text = mode === 'sub' ? currentDetailUser.subUrl : mode === 'vless' ? currentDetailUser.vlessLink : currentDetailUser.trojanLink;
+      if (text && window.QRCode) QRCode.toCanvas(document.getElementById('qrCanvas'), text, { width: 185, margin: 1 }, () => {});
+    }
+
+    async function toggleUser(id) { await api(`/api/users/${id}/toggle`, { method: 'POST' }); refreshAll(); }
+    async function resetCurrentUser() { await api(`/api/users/${currentDetailUser.id}/reset`, { method: 'POST' }); showToast('حجم ریست شد'); refreshAll(); }
+    async function deleteCurrentUser() {
+      if (!confirm('حذف شود؟')) return;
+      await api(`/api/users/${currentDetailUser.id}`, { method: 'DELETE' });
+      closeSheet('userDetailSheet'); showToast('کاربر حذف شد'); refreshAll();
+    }
+
+    function copyText(txt, msg) {
+      if (!txt) return showToast('غیرفعال است', true);
+      navigator.clipboard.writeText(txt).then(() => showToast(msg));
+    }
+
+    async function loadSettings() {
+      const res = await api('/api/settings');
+      const { settings: s } = await res.json();
+      ['panel_title', 'clean_ip', 'custom_sni', 'ports', 'fingerprint', 'xhttp_mode', 'fragment_length', 'fragment_interval'].forEach(k => {
+        const el = document.getElementById('set-' + k);
+        if (el) el.value = s[k] || '';
+      });
+      ['enable_vless', 'enable_trojan', 'enable_ws', 'enable_httpupgrade', 'enable_xhttp', 'tls_enabled', 'fragment_enabled'].forEach(k => {
+        const el = document.getElementById('set-' + k);
+        if (el) el.checked = s[k] === '1';
+      });
+      toggleXhttpBox();
+      syncPortChips();
+    }
+
+    async function saveSettings() {
+      const payload = {
+        panel_title: document.getElementById('set-panel_title').value,
+        clean_ip: document.getElementById('set-clean_ip').value.trim(),
+        custom_sni: document.getElementById('set-custom_sni').value.trim(),
+        ports: document.getElementById('set-ports').value.trim() || '443',
+        fingerprint: document.getElementById('set-fingerprint').value,
+        enable_ws: document.getElementById('set-enable_ws').checked ? '1' : '0',
+        enable_httpupgrade: document.getElementById('set-enable_httpupgrade').checked ? '1' : '0',
+        enable_xhttp: document.getElementById('set-enable_xhttp').checked ? '1' : '0',
+        xhttp_mode: document.getElementById('set-xhttp_mode').value,
+        fragment_length: document.getElementById('set-fragment_length').value.trim(),
+        fragment_interval: document.getElementById('set-fragment_interval').value.trim(),
+        enable_vless: document.getElementById('set-enable_vless').checked ? '1' : '0',
+        enable_trojan: document.getElementById('set-enable_trojan').checked ? '1' : '0',
+        tls_enabled: document.getElementById('set-tls_enabled').checked ? '1' : '0',
+        fragment_enabled: document.getElementById('set-fragment_enabled').checked ? '1' : '0'
+      };
+      const res = await api('/api/settings', { method: 'POST', body: JSON.stringify(payload) });
+      if (res.ok) {
+        const data = await res.json();
+        showToast('تنظیمات ذخیره شد');
+        refreshAll();
+      }
+    }
+
+    async function downloadBackup() {
+      const res = await api('/api/backup');
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ipanel-v3-backup-${Date.now()}.json`;
+      a.click();
+      showToast('بکاپ دانلود شد');
+    }
+
+    async function restoreBackup(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const res = await api('/api/restore', { method: 'POST', body: await file.text() });
+      if (res.ok) { showToast('بازیابی شد'); refreshAll(); loadSettings(); }
+      else showToast('فایل نامعتبر', true);
+      input.value = '';
+    }
+  </script>
+</body>
+</html>
