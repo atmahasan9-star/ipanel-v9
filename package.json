@@ -1,0 +1,12 @@
+{
+  "name": "ipanel-railway-v7",
+  "version": "7.0.0",
+  "description": "iOS-Styled Multi-Port, Multi-Protocol & Per-User Tunnel Proxy Panel for Railway",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
